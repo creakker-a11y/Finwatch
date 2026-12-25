@@ -1,15 +1,8 @@
 import { XMLParser } from 'fast-xml-parser';
-import { toYahooSymbol } from '../lib/watchlist';
 import type { NewsArticle, WatchlistItem } from '../types';
 
-interface YahooChartResponse {
-  chart?: {
-    result?: Array<{
-      meta?: {
-        regularMarketPrice?: number;
-      };
-    }>;
-  };
+interface QuoteResponse {
+  price?: number | string;
 }
 
 interface RssSource {
@@ -34,9 +27,11 @@ interface RssResponse {
 export async function fetchCurrentPrice(
   item: Pick<WatchlistItem, 'ticker' | 'exchange'>,
 ): Promise<number> {
-  const symbol = toYahooSymbol(item.ticker, item.exchange);
-  const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`;
-  const response = await fetch(url, {
+  const apiBaseUrl = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+  const query = `symbol=${encodeURIComponent(item.ticker)}${
+    item.exchange === 'DE' ? '&exchange=XETRA' : ''
+  }`;
+  const response = await fetch(`${apiBaseUrl}/api/quote?${query}`, {
     headers: { Accept: 'application/json' },
   });
 
@@ -44,11 +39,11 @@ export async function fetchCurrentPrice(
     throw new Error(`Kursabfrage fehlgeschlagen (HTTP ${response.status}).`);
   }
 
-  const data = (await response.json()) as YahooChartResponse;
-  const price = data.chart?.result?.[0]?.meta?.regularMarketPrice;
+  const data = (await response.json()) as QuoteResponse;
+  const price = Number(data.price);
 
-  if (typeof price !== 'number' || !Number.isFinite(price)) {
-    throw new Error(`Kein aktueller Kurs für ${symbol} gefunden.`);
+  if (!Number.isFinite(price) || price <= 0) {
+    throw new Error(`Kein aktueller Kurs für ${item.ticker} gefunden.`);
   }
 
   return price;
