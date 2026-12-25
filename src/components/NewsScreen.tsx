@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { fetchNews } from '../services/market';
 import type { NewsArticle, WatchlistItem } from '../types';
@@ -31,6 +32,8 @@ export function NewsScreen({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const { width } = useWindowDimensions();
+  const columns = width >= 800 ? 2 : 1;
 
   useEffect(() => {
     let active = true;
@@ -97,11 +100,14 @@ export function NewsScreen({
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <FlatList
+        key={columns}
         data={visibleArticles}
         keyExtractor={(article) => article.id}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? styles.columnWrapper : undefined}
         renderItem={({ item }) => (
           <Pressable
-            style={styles.article}
+            style={[styles.article, columns > 1 && styles.articleColumn]}
             onPress={() => {
               Linking.openURL(item.url).catch(() => {
                 setError('Der News-Link konnte nicht geöffnet werden.');
@@ -143,6 +149,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     paddingHorizontal: 16,
     paddingVertical: 14,
     backgroundColor: '#ffffff',
@@ -174,10 +181,18 @@ const styles = StyleSheet.create({
   },
   article: {
     backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#dbe1ea',
+    marginHorizontal: 8,
+    marginVertical: 6,
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#dbe1ea',
+  },
+  articleColumn: {
+    flex: 1,
+  },
+  columnWrapper: {
+    alignItems: 'stretch',
   },
   articleTitle: {
     fontSize: 16,

@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { formatPrice } from '../lib/watchlist';
 import type { PriceAlert } from '../types';
+import { showWebNotification } from './pwa';
 
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
@@ -16,7 +17,18 @@ if (Platform.OS !== 'web') {
 
 export async function prepareNotifications(): Promise<boolean> {
   if (Platform.OS === 'web') {
-    return false;
+    if (typeof Notification === 'undefined') {
+      return false;
+    }
+    if (Notification.permission === 'granted') {
+      return true;
+    }
+    if (Notification.permission === 'denied') {
+      return false;
+    }
+
+    const permission = await Notification.requestPermission();
+    return permission === 'granted';
   }
 
   if (Platform.OS === 'android') {
@@ -37,17 +49,20 @@ export async function prepareNotifications(): Promise<boolean> {
 }
 
 export async function sendPriceAlert(alert: PriceAlert): Promise<void> {
+  const { item, direction, price, thresholdPercent } = alert;
+  const movement = direction === 'gain' ? 'Gewinnziel' : 'Verlustziel';
+  const title = `Finwatch: ${item.name}`;
+  const body = `${movement} um ${thresholdPercent} % erreicht: ${formatPrice(price, item.exchange)}.`;
+
   if (Platform.OS === 'web') {
+    await showWebNotification(title, body);
     return;
   }
 
-  const { item, direction, price, thresholdPercent } = alert;
-  const movement = direction === 'gain' ? 'Gewinnziel' : 'Verlustziel';
-
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: `Finwatch: ${item.name}`,
-      body: `${movement} um ${thresholdPercent} % erreicht: ${formatPrice(price, item.exchange)}.`,
+      title,
+      body,
       sound: 'default',
       data: { ticker: item.ticker },
     },
