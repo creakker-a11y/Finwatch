@@ -28,3 +28,13 @@ jobs:
         run: npm run typecheck
       - name: Web-Build erstellen
         run: npm run build:web
+      - name: Service Worker prüfen
+        run: node --check public/sw.js
+      - name: PWA-Export prüfen
+        run: |
+          test -f dist-web/sw.js
+          test -f dist-web/manifest.webmanifest
+          test -f dist-web/icon-192.png
+          test -f dist-web/icon-512.png
+          node -e "JSON.parse(require('fs').readFileSync('dist-web/manifest.webmanifest', 'utf8'))"
+          grep -q 'src="./_expo/' dist-web/index.html

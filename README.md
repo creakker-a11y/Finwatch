@@ -40,7 +40,7 @@ npm run web
 npm run build:web
 ```
 
-Der Web-Export wird in `dist-web` erzeugt. Das Manifest, die Icons und der Service Worker liegen in `public` und werden beim Export übernommen. Die App kann im unterstützten Browser über die Installationsfunktion als PWA installiert werden.
+Der Web-Export wird in `dist-web` erzeugt. Das Manifest, die Icons und der Service Worker liegen in `public` und werden beim Export übernommen. Asset-Pfade werden relativ gemacht, damit der Export auch unter einem Unterpfad wie GitHub Pages funktioniert. Die App kann im unterstützten Browser über die Installationsfunktion als PWA installiert werden.
 
 ## Prüfungen
 

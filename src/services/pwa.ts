@@ -52,10 +52,13 @@ export async function showWebNotification(
   const options: NotificationOptions = { body, icon, badge: icon };
 
   if ('serviceWorker' in navigator) {
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (registration) {
-      await registration.showNotification(title, options);
-      return;
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration) {
+        await registration.showNotification(title, options);
+        return;
+      }
+    } catch {
     }
   }
 

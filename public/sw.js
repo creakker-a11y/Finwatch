@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finwatch-v1';
+const CACHE_NAME = 'finwatch-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -57,7 +57,10 @@ self.addEventListener('fetch', (event) => {
           return cached;
         }
         if (request.mode === 'navigate') {
-          return caches.match('./index.html');
+          const fallback = await caches.match('./index.html');
+          if (fallback) {
+            return fallback;
+          }
         }
         return Response.error();
       }),
