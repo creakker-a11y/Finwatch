@@ -19,7 +19,19 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Finwatch",
+      "shortName": "Finwatch",
+      "lang": "de",
+      "scope": "./",
+      "themeColor": "#1f5eff",
+      "description": "Aktien-Watchlist mit Kursalerts und Börsennews",
+      "display": "standalone",
+      "startUrl": "./",
+      "orientation": "any",
+      "backgroundColor": "#f5f7fb"
     },
     "plugins": [
       "expo-notifications"

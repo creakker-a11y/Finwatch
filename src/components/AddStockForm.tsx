@@ -132,6 +132,9 @@ export function AddStockForm({ onCancel, onSubmit }: AddStockFormProps) {
 
 const styles = StyleSheet.create({
   container: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     backgroundColor: '#ffffff',
     padding: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,

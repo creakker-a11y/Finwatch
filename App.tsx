@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   SafeAreaView,
   StyleSheet,
@@ -19,6 +20,7 @@ import {
   prepareNotifications,
   sendPriceAlert,
 } from './src/services/notifications';
+import { registerPwa } from './src/services/pwa';
 import { loadWatchlist, saveWatchlist } from './src/services/storage';
 import type {
   NewStockInput,
@@ -39,6 +41,12 @@ export default function App() {
   const updateItems = useCallback((next: WatchlistItem[]) => {
     itemsRef.current = next;
     setItems(next);
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      void registerPwa();
+    }
   }, []);
 
   useEffect(() => {
@@ -132,6 +140,11 @@ export default function App() {
         throw new Error('Diese Aktie ist bereits in der Watchlist.');
       }
 
+      try {
+        await prepareNotifications();
+      } catch {
+      }
+
       const price = await fetchCurrentPrice({
         ticker,
         exchange: input.exchange,
@@ -152,11 +165,6 @@ export default function App() {
 
       try {
         await saveWatchlist(next);
-      } catch {
-      }
-
-      try {
-        await prepareNotifications();
       } catch {
       }
     },
@@ -186,55 +194,62 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
-      <View style={styles.content}>
-        {!loaded ? (
-          <View style={styles.centered}>
-            <ActivityIndicator size="large" color="#1f5eff" />
-          </View>
-        ) : tab === 'watchlist' ? (
-          <WatchlistScreen
-            items={items}
-            refreshing={refreshing}
-            onAdd={addItem}
-            onRefresh={refreshQuotes}
-            onOpenNews={openNews}
-            onRemove={removeItem}
-          />
-        ) : (
-          <NewsScreen
-            items={items}
-            selectedTicker={selectedTicker}
-            onClearFilter={() => setSelectedTicker(null)}
-          />
-        )}
-      </View>
-      <View style={styles.tabBar}>
-        <Pressable
-          style={[styles.tabButton, tab === 'watchlist' && styles.tabButtonActive]}
-          onPress={() => changeTab('watchlist')}
-          accessibilityRole="button"
-          accessibilityState={{ selected: tab === 'watchlist' }}
-        >
-          <Text
+      <View style={styles.appContainer}>
+        <StatusBar style="dark" />
+        <View style={styles.content}>
+          {!loaded ? (
+            <View style={styles.centered}>
+              <ActivityIndicator size="large" color="#1f5eff" />
+            </View>
+          ) : tab === 'watchlist' ? (
+            <WatchlistScreen
+              items={items}
+              refreshing={refreshing}
+              onAdd={addItem}
+              onRefresh={refreshQuotes}
+              onOpenNews={openNews}
+              onRemove={removeItem}
+            />
+          ) : (
+            <NewsScreen
+              items={items}
+              selectedTicker={selectedTicker}
+              onClearFilter={() => setSelectedTicker(null)}
+            />
+          )}
+        </View>
+        <View style={styles.tabBar}>
+          <Pressable
             style={[
-              styles.tabText,
-              tab === 'watchlist' && styles.tabTextActive,
+              styles.tabButton,
+              tab === 'watchlist' && styles.tabButtonActive,
             ]}
+            onPress={() => changeTab('watchlist')}
+            accessibilityRole="button"
+            accessibilityState={{ selected: tab === 'watchlist' }}
           >
-            Watchlist
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.tabButton, tab === 'news' && styles.tabButtonActive]}
-          onPress={() => changeTab('news')}
-          accessibilityRole="button"
-          accessibilityState={{ selected: tab === 'news' }}
-        >
-          <Text style={[styles.tabText, tab === 'news' && styles.tabTextActive]}>
-            News
-          </Text>
-        </Pressable>
+            <Text
+              style={[
+                styles.tabText,
+                tab === 'watchlist' && styles.tabTextActive,
+              ]}
+            >
+              Watchlist
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.tabButton, tab === 'news' && styles.tabButtonActive]}
+            onPress={() => changeTab('news')}
+            accessibilityRole="button"
+            accessibilityState={{ selected: tab === 'news' }}
+          >
+            <Text
+              style={[styles.tabText, tab === 'news' && styles.tabTextActive]}
+            >
+              News
+            </Text>
+          </Pressable>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -243,6 +258,13 @@ export default function App() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    backgroundColor: '#f5f7fb',
+    alignItems: 'center',
+  },
+  appContainer: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 960,
     backgroundColor: '#f5f7fb',
   },
   content: {

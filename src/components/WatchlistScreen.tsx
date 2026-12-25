@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Alert,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -36,6 +37,16 @@ export function WatchlistScreen({
   const [showForm, setShowForm] = useState(false);
 
   const confirmRemove = (item: WatchlistItem) => {
+    if (Platform.OS === 'web') {
+      if (
+        typeof window !== 'undefined' &&
+        window.confirm(`${item.name} aus der Watchlist entfernen?`)
+      ) {
+        onRemove(item.id);
+      }
+      return;
+    }
+
     Alert.alert(
       'Aktie entfernen',
       `${item.name} aus der Watchlist entfernen?`,
@@ -59,19 +70,32 @@ export function WatchlistScreen({
             {items.length}/{MAX_WATCHLIST_ITEMS}
           </Text>
         </View>
-        <Pressable
-          style={styles.addButton}
-          onPress={() => setShowForm((visible) => !visible)}
-          disabled={items.length >= MAX_WATCHLIST_ITEMS && !showForm}
-        >
-          <Text style={styles.addButtonText}>
-            {showForm
-              ? 'Schließen'
-              : items.length >= MAX_WATCHLIST_ITEMS
-                ? 'Maximum erreicht'
-                : 'Aktie hinzufügen'}
-          </Text>
-        </Pressable>
+        <View style={styles.headerActions}>
+          {Platform.OS === 'web' ? (
+            <Pressable
+              style={styles.refreshButton}
+              onPress={() => void onRefresh()}
+              disabled={refreshing}
+            >
+              <Text style={styles.refreshButtonText}>
+                {refreshing ? 'Lädt …' : 'Aktualisieren'}
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            style={styles.addButton}
+            onPress={() => setShowForm((visible) => !visible)}
+            disabled={items.length >= MAX_WATCHLIST_ITEMS && !showForm}
+          >
+            <Text style={styles.addButtonText}>
+              {showForm
+                ? 'Schließen'
+                : items.length >= MAX_WATCHLIST_ITEMS
+                  ? 'Maximum erreicht'
+                  : 'Aktie hinzufügen'}
+            </Text>
+          </Pressable>
+        </View>
       </View>
       {showForm ? (
         <AddStockForm
@@ -122,9 +146,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
     backgroundColor: '#ffffff',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   title: {
     fontSize: 24,
@@ -134,6 +166,16 @@ const styles = StyleSheet.create({
   count: {
     color: '#667085',
     marginTop: 2,
+  },
+  refreshButton: {
+    backgroundColor: '#eaf0ff',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 8,
+  },
+  refreshButtonText: {
+    color: '#1f5eff',
+    fontWeight: '600',
   },
   addButton: {
     backgroundColor: '#1f5eff',
